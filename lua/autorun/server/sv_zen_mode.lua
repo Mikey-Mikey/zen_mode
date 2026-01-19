@@ -1,10 +1,13 @@
 util.AddNetworkString( "SetZenMode" )
 
+
 local ply_meta = FindMetaTable( "Player" )
 
 function ply_meta:SetZenMode( b )
     if self:GetZenMode() == b then return end
+
     self:SetNWBool( "ZenMode", b )
+
     net.Start( "SetZenMode" )
     net.WriteBool( b )
     net.Broadcast()
@@ -35,16 +38,23 @@ end )
 
 --- !zen chat command
 hook.Add( "PlayerSay", "ZenModeCommands", function( ply, text )
-    if string.lower( text ) == "!zen" then
-        ply:SetZenMode( not ply:GetZenMode() )
+    if string.lower( text ) ~= "!zen" then return end
 
-        if ply:GetZenMode() then
-            ply:ChatPrint( "[ZEN] You are now in Zen Mode." )
-        else
-            ply:ChatPrint( "[ZEN] You have left Zen Mode." )
-        end
-        return ''
+    local wishZenMode = not ply:GetZenMode()
+
+    if hook.Run( "ZenMode_ToggleRequest", ply, wishZenMode ) then
+        return ""
     end
+
+    ply:SetZenMode( wishZenMode )
+
+    if wishZenMode then
+        ply:ChatPrint( "[ZEN] You are now in Zen Mode." )
+    else
+        ply:ChatPrint( "[ZEN] You have left Zen Mode." )
+    end
+    
+    return ""
 end )
 
 hook.Add( "InitPostEntity", "ZenMode_InitEnts", function()
@@ -62,30 +72,33 @@ end )
 --- Handle damage
 hook.Add( "EntityTakeDamage", "ZenMode_DamageHandler", function( ent, dmginfo )
     local attacker = dmginfo:GetAttacker()
+    local attackerValid = IsValid( attacker )
 
     -- Player vs Entity
-    if IsValid( attacker ) and IsOwnerZen( ent ) and attacker ~= CPPIGetTopOwner( ent ) then
+    if attackerValid and IsOwnerZen( ent ) and attacker ~= CPPIGetTopOwner( ent ) then
         return true
     end
 
     -- Player vs Player #1
-    if IsValid( attacker ) and ent:IsPlayer() and ent:GetZenMode() and attacker ~= ent then
+    if attackerValid and ent:IsPlayer() and ent:GetZenMode() and attacker ~= ent then
         return true
     end
 
     -- Player vs Player #2
-    if IsValid( attacker ) and attacker:IsPlayer() and attacker:GetZenMode() and attacker ~= ent then
+    if attackerValid and attacker:IsPlayer() and attacker:GetZenMode() and attacker ~= ent then
         return true
     end
 
 end )
 
 hook.Add( "GravGunPickupAllowed", "ZenMode_GravGunPickup", function( ply, ent )
-    if IsValid( CPPIGetTopOwner( ent ) ) and CPPIGetTopOwner( ent ):GetZenMode() and ply ~= CPPIGetTopOwner( ent ) then
+    local entOwner = CPPIGetTopOwner( ent )
+
+    if IsValid( entOwner ) and entOwner:GetZenMode() and ply ~= entOwner then
         return false
     end
 
-    if ply:GetZenMode() and ply ~= CPPIGetTopOwner( ent ) then
+    if ply:GetZenMode() and ply ~= entOwner then
         return false
     end
 end )

@@ -22,8 +22,11 @@ local function IsOwnerZen( ent )
 end
 
 hook.Add( "ShouldCollide", "ZenMode_ResolveCollisions", function( ent1, ent2 )
+    local ent1Owner = CPPIGetTopOwner( ent1 )
+    local ent2Owner = CPPIGetTopOwner( ent2 )
+
     -- Entity vs Entity collision
-    if IsValid( CPPIGetTopOwner( ent1 ) ) and IsValid( CPPIGetTopOwner( ent2 ) ) and CPPIGetTopOwner( ent2 ) ~= CPPIGetTopOwner( ent1 ) and ( CPPIGetTopOwner( ent1 ):GetZenMode() or CPPIGetTopOwner( ent2 ):GetZenMode() ) then
+    if IsValid( ent1Owner ) and IsValid( ent2Owner ) and ent2Owner ~= ent1Owner and ( ent1Owner:GetZenMode() or ent2Owner:GetZenMode() ) then
         return false
     end
 
@@ -33,22 +36,24 @@ hook.Add( "ShouldCollide", "ZenMode_ResolveCollisions", function( ent1, ent2 )
     end
 
     -- Player vs Entity collision
-    if ent1:IsPlayer() and not ent2:IsPlayer() and ( ent1:GetZenMode() or IsOwnerZen( ent2 ) ) and IsValid( CPPIGetTopOwner( ent2 ) ) and CPPIGetTopOwner( ent2 ) ~= ent1 then
+    if ent1:IsPlayer() and not ent2:IsPlayer() and ( ent1:GetZenMode() or IsOwnerZen( ent2 ) ) and IsValid( ent2Owner ) and ent2Owner ~= ent1 then
         return false
     end
 
     -- Entity vs Player collision
-    if ent2:IsPlayer() and not ent1:IsPlayer() and ( ent2:GetZenMode() or IsOwnerZen( ent1 ) ) and IsValid( CPPIGetTopOwner( ent1 ) ) and CPPIGetTopOwner( ent1 ) ~= ent2 then
+    if ent2:IsPlayer() and not ent1:IsPlayer() and ( ent2:GetZenMode() or IsOwnerZen( ent1 ) ) and IsValid( ent1Owner ) and ent1Owner ~= ent2 then
         return false
     end
 end )
 
 hook.Add( "GravGunPunt", "ZenMode_GravGunPunt", function( ply, ent )
-    if IsValid( CPPIGetTopOwner( ent ) ) and CPPIGetTopOwner( ent ):GetZenMode() and ply ~= CPPIGetTopOwner( ent ) then
+    local entOwner = CPPIGetTopOwner( ent )
+
+    if IsValid( entOwner ) and entOwner:GetZenMode() and ply ~= entOwner then
         return false
     end
 
-    if ply:GetZenMode() and ply ~= CPPIGetTopOwner( ent ) then
+    if ply:GetZenMode() and ply ~= entOwner then
         return false
     end
 end )
@@ -56,12 +61,13 @@ end )
 hook.Add( "CanTool", "ZenMode_CanTool", function( ply, tr )
     if not IsValid( tr.Entity ) then return end
     local ent = tr.Entity
+    local entOwner = CPPIGetTopOwner( ent )
 
-    if IsOwnerZen( ent ) and ply ~= CPPIGetTopOwner( ent ) then
+    if IsOwnerZen( ent ) and ply ~= entOwner then
         return false
     end
 
-    if ply:GetZenMode() and ply ~= CPPIGetTopOwner( ent ) then
+    if ply:GetZenMode() and ply ~= entOwner then
         return false
     end
 end )
