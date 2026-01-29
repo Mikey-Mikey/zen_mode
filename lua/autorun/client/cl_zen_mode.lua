@@ -24,26 +24,30 @@ end
 local function RenderZen( ent )
     if not IsValid( ent ) then return end
 
+    local localPlayer = LocalPlayer()
+
     render.SetBlend( 1 )
 
-    if ent == LocalPlayer() then
+    if ent == localPlayer then
         ent:DrawModel()
         return
     end
 
+    local opacity = cl_zenmode_opacity:GetFloat()
+
     if ent:IsWeapon() then -- Weapon rendering
-        if ( ent:GetOwner():GetZenMode() or LocalPlayer():GetZenMode()  ) and ent:GetOwner() ~= LocalPlayer() then
-            render.SetBlend( cl_zenmode_opacity:GetFloat() )
+        if ( ent:GetOwner():GetZenMode() or localPlayer:GetZenMode()  ) and ent:GetOwner() ~= localPlayer then
+            render.SetBlend( opacity )
         end
     else
         -- Entity rendering
-        if not ent:IsPlayer() and ( IsOwnerZen( ent ) or LocalPlayer():GetZenMode() ) and CPPIGetTopOwner( ent ) ~= LocalPlayer() then
-            render.SetBlend( cl_zenmode_opacity:GetFloat() )
+        if not ent:IsPlayer() and ( IsOwnerZen( ent ) or localPlayer:GetZenMode() ) and CPPIGetTopOwner( ent ) ~= localPlayer then
+            render.SetBlend( opacity )
         end
 
         -- Player Rendering
-        if ent:IsPlayer() and ( LocalPlayer():GetZenMode() or ent:GetZenMode() ) then
-            render.SetBlend( cl_zenmode_opacity:GetFloat() )
+        if ent:IsPlayer() and ( localPlayer:GetZenMode() or ent:GetZenMode() ) then
+            render.SetBlend( opacity )
         end
     end
 
@@ -53,20 +57,18 @@ local function RenderZen( ent )
 end
 
 net.Receive( "SetZenMode", function()
+    local localPlayer = LocalPlayer()
     local state = net.ReadBool()
-    if state then
-        for _, v in ents.Iterator() do
-            if IsValid( v ) and CPPIGetTopOwner( v ) ~= LocalPlayer() then
-                v.oldRenderOverride = v.RenderOverride
-                v.RenderOverride = RenderZen
-            end
-        end
-    else
-        for _, v in ents.Iterator() do
-            if IsValid( v ) and CPPIGetTopOwner( v ) ~= LocalPlayer() then
-                v.RenderOverride = v.oldRenderOverride
-                v.oldRenderOverride = nil
-            end
+
+    for _, ent in ents.Iterator() do
+        if not IsValid( ent ) or CPPIGetTopOwner( ent ) == localPlayer then continue end
+
+        if state then
+            ent.oldRenderOverride = ent.RenderOverride
+            ent.RenderOverride = RenderZen
+        else
+            ent.RenderOverride = ent.oldRenderOverride
+            ent.oldRenderOverride = nil
         end
     end
 end )
